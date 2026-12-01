@@ -236,7 +236,7 @@ export default function Home() {
                                                          <div key={book._id} className={styles.bookCard}>
                      {book.coverUrl && (
                                                                  <div className={styles.bookCover}>
-                                            <img src={book.coverUrl} alt={book.title + ' cover'} className={styles.coverImage} />
+                                            <img src={book.coverUrl} alt={book.title + ' cover'} className={styles.coverImage} loading="lazy" decoding="async" />
     </div>
                                     )}
 {!book.coverUrl && (

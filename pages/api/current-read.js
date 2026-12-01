@@ -16,6 +16,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
       const doc = await collection.findOne({})
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
       res.status(200).json(doc || null)
     } catch (error) {
       console.error('Failed to fetch current read:', error.message)

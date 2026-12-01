@@ -166,7 +166,7 @@ export default function ToRead() {
                             <div key={entry._id} style={s.entryRow}>
                                 {entry.coverUrl ? (
                                     <div style={s.entryCover}>
-                                        <img src={entry.coverUrl} alt={entry.title} style={s.entryCoverImg} />
+                                        <img src={entry.coverUrl} alt={entry.title} style={s.entryCoverImg} loading="lazy" decoding="async" />
                                     </div>
                                 ) : (
                                     <div style={s.entryCoverPlaceholder}>

@@ -20,7 +20,7 @@ export default async function handler(req, res) {
       const filter = includeDrafts ? {} : { status: 'published' }
       const posts = await collection
         .find(filter)
-        .sort({ publishedAt: -1, createdAt: -1 })
+        .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
         .project({ content: 0 })
         .toArray()
       if (!includeDrafts) {

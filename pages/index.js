@@ -136,7 +136,7 @@ export async function getServerSideProps() {
     const docs = await db
       .collection('blogPosts')
       .find({ status: 'published' })
-      .sort({ publishedAt: -1, createdAt: -1 })
+      .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
       .project({ content: 0 })
       .toArray()
     return { props: { initialPosts: docs.map(serializePost) } }

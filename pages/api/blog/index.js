@@ -18,11 +18,16 @@ export default async function handler(req, res) {
     try {
       const includeDrafts = req.query.all === '1' && verifyAuth(req)
       const filter = includeDrafts ? {} : { status: 'published' }
-      const posts = await collection
+      const docs = await collection
         .find(filter)
         .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
-        .project({ content: 0 })
         .toArray()
+      // Drop the heavy content field, but derive a coverImage from it first
+      // so posts created before the field existed still get a preview.
+      const posts = docs.map(({ content, ...rest }) => ({
+        ...rest,
+        coverImage: rest.coverImage || firstImage(content),
+      }))
       if (!includeDrafts) {
         res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
       } else {

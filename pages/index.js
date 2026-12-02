@@ -142,9 +142,11 @@ export async function getServerSideProps() {
       .collection('blogPosts')
       .find({ status: 'published' })
       .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
-      .project({ content: 0 })
       .toArray()
-    return { props: { initialPosts: docs.map(serializePost) } }
+    // Serialize (which derives coverImage from the content) then drop the
+    // heavy content field so the feed payload stays small.
+    const initialPosts = docs.map(d => ({ ...serializePost(d), content: '' }))
+    return { props: { initialPosts } }
   } catch (error) {
     console.error('Failed to load posts for home:', error.message)
     return { props: { initialPosts: [] } }

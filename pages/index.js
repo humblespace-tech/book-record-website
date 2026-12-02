@@ -96,6 +96,11 @@ export default function Home({ initialPosts }) {
           ) : (
             posts.map(post => (
               <article key={post.slug} style={styles.card}>
+                {post.coverImage && (
+                  <Link href={`/blog/${post.slug}`} style={styles.cardCover}>
+                    <img src={post.coverImage} alt="" loading="lazy" decoding="async" style={styles.cardCoverImg} />
+                  </Link>
+                )}
                 <div style={styles.cardMeta}>
                   <span style={styles.cardDate}>{formatRange(post)}</span>
                   {post.status !== 'published' && <span style={styles.draftBadge}>Draft</span>}
@@ -226,6 +231,17 @@ const styles = {
     padding: '1.8rem',
     border: '3px solid #F4D9C6',
     boxShadow: '0 10px 30px rgba(93, 78, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+    overflow: 'hidden',
+  },
+  cardCover: {
+    display: 'block',
+    margin: '-1.8rem -1.8rem 1.3rem',
+  },
+  cardCoverImg: {
+    width: '100%',
+    height: '220px',
+    objectFit: 'cover',
+    display: 'block',
   },
   cardMeta: { display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' },
   cardDate: {

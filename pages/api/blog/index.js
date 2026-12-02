@@ -1,6 +1,6 @@
 import clientPromise from '../../../lib/mongodb'
 import { verifyAuth } from '../../../lib/auth'
-import { slugify } from '../../../lib/blog'
+import { slugify, firstImage } from '../../../lib/blog'
 
 export default async function handler(req, res) {
   let client
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Authentication required' })
     }
     try {
-      const { title, excerpt, content, status, weekStart, weekEnd } = req.body
+      const { title, excerpt, content, status, weekStart, weekEnd, coverImage } = req.body
 
       if (!title || !title.trim()) {
         return res.status(400).json({ error: 'Title is required' })
@@ -61,6 +61,7 @@ export default async function handler(req, res) {
         slug,
         excerpt: (excerpt || '').trim(),
         content: content || '',
+        coverImage: coverImage || firstImage(content),
         status: publish ? 'published' : 'draft',
         weekStart: weekStart || '',
         weekEnd: weekEnd || '',

@@ -5,19 +5,26 @@ import { useAuth } from '../lib/AuthContext'
 import clientPromise from '../lib/mongodb'
 import { serializePost } from '../lib/blog'
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
 function formatRange(post) {
   if (post.weekStart && post.weekEnd) {
-    const opts = { month: 'short', day: 'numeric' }
-    const start = new Date(post.weekStart)
-    const end = new Date(post.weekEnd)
-    if (!isNaN(start) && !isNaN(end)) {
-      return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', { ...opts, year: 'numeric' })}`
+    const [sy, sm, sd] = post.weekStart.split('-').map(Number)
+    const [ey, em, ed] = post.weekEnd.split('-').map(Number)
+    if (sy && sm && sd && ey && em && ed) {
+      const lastDay = new Date(Date.UTC(ey, em, 0)).getUTCDate()
+      // A full calendar month shows as "Month Year".
+      if (sy === ey && sm === em && sd === 1 && ed === lastDay) {
+        return `${MONTHS[sm - 1]} ${sy}`
+      }
+      return `${MONTHS_SHORT[sm - 1]} ${sd} – ${MONTHS_SHORT[em - 1]} ${ed}, ${ey}`
     }
   }
   const d = post.publishedAt || post.createdAt
   if (d) {
     const date = new Date(d)
-    if (!isNaN(date)) return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    if (!isNaN(date)) return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
   }
   return ''
 }
@@ -76,16 +83,22 @@ export default function Home({ initialPosts }) {
       <main style={styles.main}>
         <h1 style={styles.title}>Humblespace</h1>
         <p style={styles.description}>Life in books &amp; ideas</p>
+        <p style={styles.tagline}>A little corner for things worth reading, and everything in between</p>
         <p style={styles.telegramLink}>
           Join me on <a href="https://t.me/humblespace" target="_blank" rel="noopener noreferrer" style={styles.telegramAnchor}>Telegram</a>
         </p>
 
         <div style={styles.navButtons}>
-          <Link href="/library" style={styles.navBtn}>Library</Link>
+          <Link href="/library" style={styles.navBtn}>Bookshelf</Link>
           {isAdmin && <Link href="/blog/new" style={styles.navBtn}>+ New Post</Link>}
           {isAdmin && (
             <button onClick={logout} style={styles.logoutBtn}>Logout</button>
           )}
+        </div>
+
+        <div style={styles.feedIntro}>
+          <h2 style={styles.feedIntroHeading}>Things worth keeping</h2>
+          <p style={styles.feedIntroSub}>A handpicked collection of reads, thoughts, and interesting finds</p>
         </div>
 
         <section style={styles.feed}>
@@ -96,6 +109,11 @@ export default function Home({ initialPosts }) {
           ) : (
             posts.map(post => (
               <article key={post.slug} style={styles.card}>
+                {post.coverImage && (
+                  <Link href={`/blog/${post.slug}`} style={styles.cardCover}>
+                    <img src={post.coverImage} alt="" loading="lazy" decoding="async" style={styles.cardCoverImg} />
+                  </Link>
+                )}
                 <div style={styles.cardMeta}>
                   <span style={styles.cardDate}>{formatRange(post)}</span>
                   {post.status !== 'published' && <span style={styles.draftBadge}>Draft</span>}
@@ -137,9 +155,11 @@ export async function getServerSideProps() {
       .collection('blogPosts')
       .find({ status: 'published' })
       .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
-      .project({ content: 0 })
       .toArray()
-    return { props: { initialPosts: docs.map(serializePost) } }
+    // Serialize (which derives coverImage from the content) then drop the
+    // heavy content field so the feed payload stays small.
+    const initialPosts = docs.map(d => ({ ...serializePost(d), content: '' }))
+    return { props: { initialPosts } }
   } catch (error) {
     console.error('Failed to load posts for home:', error.message)
     return { props: { initialPosts: [] } }
@@ -175,6 +195,15 @@ const styles = {
     fontStyle: 'italic',
     fontFamily: "'Lora', Georgia, serif",
     textAlign: 'center',
+  },
+  tagline: {
+    fontSize: '1rem',
+    color: '#5D4E37',
+    fontFamily: "'Lora', Georgia, serif",
+    textAlign: 'center',
+    maxWidth: '520px',
+    lineHeight: '1.6',
+    margin: '0.6rem auto 0',
   },
   telegramLink: {
     fontSize: '0.95rem',
@@ -212,6 +241,27 @@ const styles = {
     fontFamily: "'Merriweather', Georgia, serif",
     fontWeight: '600',
   },
+  feedIntro: {
+    width: '100%',
+    textAlign: 'center',
+    margin: '0.5rem 0 2rem',
+    paddingTop: '1.5rem',
+    borderTop: '1px solid #EADBC8',
+  },
+  feedIntroHeading: {
+    fontSize: '1.7rem',
+    color: '#3E2723',
+    fontWeight: '700',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    margin: '0 0 0.3rem',
+  },
+  feedIntroSub: {
+    fontSize: '1rem',
+    color: '#8B7E66',
+    fontStyle: 'italic',
+    fontFamily: "'Lora', Georgia, serif",
+    margin: 0,
+  },
   feed: { width: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' },
   empty: {
     textAlign: 'center',
@@ -226,6 +276,17 @@ const styles = {
     padding: '1.8rem',
     border: '3px solid #F4D9C6',
     boxShadow: '0 10px 30px rgba(93, 78, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
+    overflow: 'hidden',
+  },
+  cardCover: {
+    display: 'block',
+    margin: '-1.8rem -1.8rem 1.3rem',
+  },
+  cardCoverImg: {
+    width: '100%',
+    height: '220px',
+    objectFit: 'cover',
+    display: 'block',
   },
   cardMeta: { display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' },
   cardDate: {

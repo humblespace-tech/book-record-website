@@ -76,6 +76,7 @@ export default function Home({ initialPosts }) {
       <main style={styles.main}>
         <h1 style={styles.title}>Humblespace</h1>
         <p style={styles.description}>Life in books &amp; ideas</p>
+        <p style={styles.tagline}>A commonplace journal of things worth reading, thinking about, and remembering</p>
         <p style={styles.telegramLink}>
           Join me on <a href="https://t.me/humblespace" target="_blank" rel="noopener noreferrer" style={styles.telegramAnchor}>Telegram</a>
         </p>
@@ -86,6 +87,11 @@ export default function Home({ initialPosts }) {
           {isAdmin && (
             <button onClick={logout} style={styles.logoutBtn}>Logout</button>
           )}
+        </div>
+
+        <div style={styles.feedIntro}>
+          <h2 style={styles.feedIntroHeading}>Manually curated, for the endlessly curious</h2>
+          <p style={styles.feedIntroSub}>Latest thoughts &amp; curations</p>
         </div>
 
         <section style={styles.feed}>
@@ -183,6 +189,15 @@ const styles = {
     fontFamily: "'Lora', Georgia, serif",
     textAlign: 'center',
   },
+  tagline: {
+    fontSize: '1rem',
+    color: '#5D4E37',
+    fontFamily: "'Lora', Georgia, serif",
+    textAlign: 'center',
+    maxWidth: '520px',
+    lineHeight: '1.6',
+    margin: '0.6rem auto 0',
+  },
   telegramLink: {
     fontSize: '0.95rem',
     color: '#8B7E66',
@@ -218,6 +233,27 @@ const styles = {
     fontSize: '0.9rem',
     fontFamily: "'Merriweather', Georgia, serif",
     fontWeight: '600',
+  },
+  feedIntro: {
+    width: '100%',
+    textAlign: 'center',
+    margin: '0.5rem 0 2rem',
+    paddingTop: '1.5rem',
+    borderTop: '1px solid #EADBC8',
+  },
+  feedIntroHeading: {
+    fontSize: '1.7rem',
+    color: '#3E2723',
+    fontWeight: '700',
+    fontFamily: "'Playfair Display', Georgia, serif",
+    margin: '0 0 0.3rem',
+  },
+  feedIntroSub: {
+    fontSize: '1rem',
+    color: '#8B7E66',
+    fontStyle: 'italic',
+    fontFamily: "'Lora', Georgia, serif",
+    margin: 0,
   },
   feed: { width: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' },
   empty: {

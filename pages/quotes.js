@@ -25,7 +25,7 @@ export default function Quotes() {
                 <meta name="description" content="Favourite quotes from your book collection" />
             </Head>
             <main style={s.main}>
-                <Link href="/" style={s.backBtn}>Back to Library</Link>
+                <Link href="/library" style={s.backBtn}>Back to Library</Link>
                 <h1 style={s.title}>Favourite Quotes</h1>
                 <p style={s.subtitle}>Words worth remembering</p>
 

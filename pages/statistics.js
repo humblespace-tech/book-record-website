@@ -246,7 +246,7 @@ export default function Statistics() {
                       <title>Statistics - humblespace</title>
       </Head>
               <main style={s.main}>
-                <Link href="/" style={s.backBtn}>
+                <Link href="/library" style={s.backBtn}>
                     Back to Library
                 </Link>
                   <h1 style={s.title}>Reading Statistics</h1>

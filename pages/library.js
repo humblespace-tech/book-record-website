@@ -138,7 +138,7 @@ export default function Home() {
     return (
                 <div className={styles.container}>
             <Head>
-                        <title>Library - Humblespace</title>
+                        <title>Bookshelf - Humblespace</title>
                     <meta name="description" content="My book collection" />
                         <link rel="icon" href="/favicon.ico" />
         </Head>
@@ -148,7 +148,7 @@ export default function Home() {
                     ← Back to Blog
                 </Link>
                 <h1 className={styles.title}>
-                    Library
+                    Bookshelf
                         </h1>
                 <p className={styles.description}>
                     My book collection

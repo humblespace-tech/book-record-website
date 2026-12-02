@@ -15,6 +15,7 @@ export default function BlogEditor({ existing }) {
     title: existing?.title || '',
     excerpt: existing?.excerpt || '',
     content: existing?.content || '',
+    coverImage: existing?.coverImage || '',
     weekStart: existing?.weekStart || '',
     weekEnd: existing?.weekEnd || '',
   })
@@ -87,6 +88,16 @@ export default function BlogEditor({ existing }) {
           <div style={styles.field}>
             <label style={styles.label}>Excerpt</label>
             <textarea name="excerpt" value={form.excerpt} onChange={handleChange} style={{ ...styles.input, minHeight: '60px' }} placeholder="Short summary shown on the homepage feed" />
+          </div>
+
+          <div style={styles.field}>
+            <label style={styles.label}>Cover image URL</label>
+            <input name="coverImage" value={form.coverImage} onChange={handleChange} style={styles.input} placeholder="Shown on the homepage card. Leave blank to use the first image in the post." />
+            {form.coverImage && (
+              <div style={{ marginTop: '0.6rem' }}>
+                <img src={form.coverImage} alt="Cover preview" style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '12px', boxShadow: '0 4px 15px rgba(62,39,35,0.15)' }} />
+              </div>
+            )}
           </div>
 
           <div style={styles.row}>

@@ -2,20 +2,32 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/router'
+import { marked } from 'marked'
 import { useAuth } from '../lib/AuthContext'
+
+marked.setOptions({ breaks: true, gfm: true })
 
 // The visual editor touches the DOM, so load it client-side only.
 const RichEditor = dynamic(() => import('./RichEditor'), { ssr: false })
+
+// The editor works in HTML. Older posts are Markdown, so convert them once for
+// the initial editor content; new/edited posts are already HTML.
+function toHtml(content) {
+  const c = content || ''
+  if (!c) return ''
+  return /<(p|h[1-6]|ul|ol|blockquote|img|hr|pre|figure|br|strong|em)\b/i.test(c) ? c : marked.parse(c)
+}
 
 // Shared create/edit form for blog posts. `existing` is null when creating.
 export default function BlogEditor({ existing }) {
   const { isAdmin, loading: authLoading } = useAuth()
   const router = useRouter()
 
+  const initialHtml = toHtml(existing?.content)
   const [form, setForm] = useState({
     title: existing?.title || '',
     excerpt: existing?.excerpt || '',
-    content: existing?.content || '',
+    content: initialHtml,
     coverImage: existing?.coverImage || '',
     weekStart: existing?.weekStart || '',
     weekEnd: existing?.weekEnd || '',
@@ -115,8 +127,8 @@ export default function BlogEditor({ existing }) {
             <label style={styles.label}>Content</label>
             <div style={styles.editorWrap}>
               <RichEditor
-                initialValue={existing?.content || ''}
-                onChange={(md) => setForm(prev => ({ ...prev, content: md }))}
+                initialValue={initialHtml}
+                onChange={(html) => setForm(prev => ({ ...prev, content: html }))}
               />
             </div>
             <p style={styles.editorHint}>Use the toolbar for headings, bold, quotes, lists, links, and images. Click the image button to paste an image URL.</p>

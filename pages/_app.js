@@ -1,5 +1,4 @@
 import Head from 'next/head'
-import '@toast-ui/editor/dist/toastui-editor.css'
 import { AuthProvider } from '../lib/AuthContext'
 
 export default function App({ Component, pageProps }) {

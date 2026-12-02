@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/router'
-import { marked } from 'marked'
 import { useAuth } from '../lib/AuthContext'
 
-marked.setOptions({ breaks: true, gfm: true })
+// The visual editor touches the DOM, so load it client-side only.
+const RichEditor = dynamic(() => import('./RichEditor'), { ssr: false })
 
 // Shared create/edit form for blog posts. `existing` is null when creating.
 export default function BlogEditor({ existing }) {
@@ -21,7 +22,6 @@ export default function BlogEditor({ existing }) {
   })
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
-  const [showPreview, setShowPreview] = useState(false)
 
   useEffect(() => {
     if (!authLoading && !isAdmin) router.replace('/')
@@ -112,17 +112,14 @@ export default function BlogEditor({ existing }) {
           </div>
 
           <div style={styles.field}>
-            <div style={styles.contentHeader}>
-              <label style={styles.label}>Content (Markdown)</label>
-              <button type="button" onClick={() => setShowPreview(!showPreview)} style={styles.previewToggle}>
-                {showPreview ? 'Edit' : 'Preview'}
-              </button>
+            <label style={styles.label}>Content</label>
+            <div style={styles.editorWrap}>
+              <RichEditor
+                initialValue={existing?.content || ''}
+                onChange={(md) => setForm(prev => ({ ...prev, content: md }))}
+              />
             </div>
-            {showPreview ? (
-              <div style={styles.preview} dangerouslySetInnerHTML={{ __html: marked.parse(form.content || '_Nothing to preview yet._') }} />
-            ) : (
-              <textarea name="content" value={form.content} onChange={handleChange} style={{ ...styles.input, minHeight: '340px', fontFamily: "'Lora', Georgia, serif" }} placeholder={'## This week\n\nYour distilled thoughts, with [links](https://example.com), **bold**, lists, and images.'} />
-            )}
+            <p style={styles.editorHint}>Use the toolbar for headings, bold, quotes, lists, links, and images. Click the image button to paste an image URL.</p>
           </div>
 
           <div style={styles.actions}>
@@ -203,27 +200,18 @@ const styles = {
     boxSizing: 'border-box',
     fontFamily: "'Lora', Georgia, serif",
   },
-  contentHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-  previewToggle: {
-    background: 'transparent',
-    border: '2px solid #5D4E37',
-    color: '#5D4E37',
-    padding: '0.25rem 0.9rem',
-    borderRadius: '20px',
-    cursor: 'pointer',
-    fontSize: '0.8rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-    marginBottom: '0.4rem',
-  },
-  preview: {
-    minHeight: '340px',
-    padding: '1rem 1.2rem',
+  editorWrap: {
     borderRadius: '12px',
+    overflow: 'hidden',
     border: '2px solid #F4D9C6',
-    background: 'rgba(255, 253, 247, 0.8)',
+    background: '#FFFDF7',
+  },
+  editorHint: {
+    fontSize: '0.78rem',
+    color: '#8B7E66',
+    fontStyle: 'italic',
     fontFamily: "'Lora', Georgia, serif",
-    color: '#5D4E37',
-    lineHeight: '1.8',
+    margin: '0.5rem 0 0',
   },
   actions: { display: 'flex', gap: '1rem', marginTop: '0.5rem', flexWrap: 'wrap' },
   draftBtn: {

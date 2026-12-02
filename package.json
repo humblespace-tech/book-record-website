@@ -15,7 +15,8 @@
           "axios": "^1.6.0",
           "mongodb": "^6.0.0",
           "marked": "^4.3.0",
-          "xss": "^1.0.15"
+          "xss": "^1.0.15",
+          "@toast-ui/editor": "^3.2.2"
     },
     "devDependencies": {
           "@types/node": "^20.0.0",

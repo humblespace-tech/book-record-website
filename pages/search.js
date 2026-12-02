@@ -58,7 +58,7 @@ export default function Search() {
                       <title>Search - humblespace</title>
       </Head>
               <main style={s.main}>
-                <Link href="/library" style={s.backBtn}>Back to Library</Link>
+                <Link href="/library" style={s.backBtn}>Back to Bookshelf</Link>
                   <h1 style={s.title}>Search & Filter</h1>
                   <p style={s.subtitle}>Find books in your collection</p>
 

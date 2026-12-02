@@ -247,7 +247,7 @@ export default function Statistics() {
       </Head>
               <main style={s.main}>
                 <Link href="/library" style={s.backBtn}>
-                    Back to Library
+                    Back to Bookshelf
                 </Link>
                   <h1 style={s.title}>Reading Statistics</h1>
                   <p style={s.subtitle}>Your reading journey at a glance</p>

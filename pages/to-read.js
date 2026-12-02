@@ -100,7 +100,7 @@ export default function ToRead() {
                 <meta name="description" content="Books on my reading radar" />
             </Head>
             <main style={s.main}>
-                <Link href="/library" style={s.backBtn}>Back to Library</Link>
+                <Link href="/library" style={s.backBtn}>Back to Bookshelf</Link>
                 <h1 style={s.title}>Reading List</h1>
                 <p style={s.subtitle}>My next reads</p>
 

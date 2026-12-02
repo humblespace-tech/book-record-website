@@ -5,19 +5,26 @@ import { useAuth } from '../lib/AuthContext'
 import clientPromise from '../lib/mongodb'
 import { serializePost } from '../lib/blog'
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
 function formatRange(post) {
   if (post.weekStart && post.weekEnd) {
-    const opts = { month: 'short', day: 'numeric' }
-    const start = new Date(post.weekStart)
-    const end = new Date(post.weekEnd)
-    if (!isNaN(start) && !isNaN(end)) {
-      return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', { ...opts, year: 'numeric' })}`
+    const [sy, sm, sd] = post.weekStart.split('-').map(Number)
+    const [ey, em, ed] = post.weekEnd.split('-').map(Number)
+    if (sy && sm && sd && ey && em && ed) {
+      const lastDay = new Date(Date.UTC(ey, em, 0)).getUTCDate()
+      // A full calendar month shows as "Month Year".
+      if (sy === ey && sm === em && sd === 1 && ed === lastDay) {
+        return `${MONTHS[sm - 1]} ${sy}`
+      }
+      return `${MONTHS_SHORT[sm - 1]} ${sd} – ${MONTHS_SHORT[em - 1]} ${ed}, ${ey}`
     }
   }
   const d = post.publishedAt || post.createdAt
   if (d) {
     const date = new Date(d)
-    if (!isNaN(date)) return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    if (!isNaN(date)) return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
   }
   return ''
 }
@@ -76,13 +83,13 @@ export default function Home({ initialPosts }) {
       <main style={styles.main}>
         <h1 style={styles.title}>Humblespace</h1>
         <p style={styles.description}>Life in books &amp; ideas</p>
-        <p style={styles.tagline}>A commonplace journal of things worth reading, thinking about, and remembering</p>
+        <p style={styles.tagline}>A little corner for things worth reading, and everything in between</p>
         <p style={styles.telegramLink}>
           Join me on <a href="https://t.me/humblespace" target="_blank" rel="noopener noreferrer" style={styles.telegramAnchor}>Telegram</a>
         </p>
 
         <div style={styles.navButtons}>
-          <Link href="/library" style={styles.navBtn}>Library</Link>
+          <Link href="/library" style={styles.navBtn}>Bookshelf</Link>
           {isAdmin && <Link href="/blog/new" style={styles.navBtn}>+ New Post</Link>}
           {isAdmin && (
             <button onClick={logout} style={styles.logoutBtn}>Logout</button>
@@ -90,8 +97,8 @@ export default function Home({ initialPosts }) {
         </div>
 
         <div style={styles.feedIntro}>
-          <h2 style={styles.feedIntroHeading}>Manually curated, for the endlessly curious</h2>
-          <p style={styles.feedIntroSub}>Latest thoughts &amp; curations</p>
+          <h2 style={styles.feedIntroHeading}>Things worth keeping</h2>
+          <p style={styles.feedIntroSub}>A handpicked collection of reads, thoughts, and interesting finds</p>
         </div>
 
         <section style={styles.feed}>

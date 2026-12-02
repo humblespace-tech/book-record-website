@@ -48,7 +48,7 @@ export default function Login() {
       <main style={s.main}>
         <Link href="/" style={s.backBtn}>Back to Blog</Link>
         <h1 style={s.title}>Admin Login</h1>
-        <p style={s.subtitle}>Enter your password to manage the library</p>
+        <p style={s.subtitle}>Enter your password to manage your bookshelf</p>
 
         {error && (
           <p style={s.error}>{error}</p>

@@ -4,7 +4,7 @@ import { useRouter } from 'next/router'
 import { useAuth } from '../../lib/AuthContext'
 import clientPromise from '../../lib/mongodb'
 import { verifyAuth } from '../../lib/auth'
-import { renderMarkdown, serializePost } from '../../lib/blog'
+import { renderContent, serializePost } from '../../lib/blog'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -103,7 +103,7 @@ export async function getServerSideProps(context) {
     return {
       props: {
         post: serializePost(doc),
-        html: renderMarkdown(doc.content),
+        html: renderContent(doc.content),
       },
     }
   } catch (error) {

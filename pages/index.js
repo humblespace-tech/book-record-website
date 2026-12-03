@@ -281,11 +281,17 @@ const styles = {
   cardCover: {
     display: 'block',
     margin: '-1.8rem -1.8rem 1.3rem',
+    height: '220px',
+    // Letterbox: images that don't match the band are shown whole (contain),
+    // with this solid filling the leftover space instead of being cropped. A warm
+    // camel frames images like a gallery mat — enough contrast against the pale
+    // cards to read as intentional, without the heaviness of a dark mat.
+    background: '#BFA47B',
   },
   cardCoverImg: {
     width: '100%',
-    height: '220px',
-    objectFit: 'cover',
+    height: '100%',
+    objectFit: 'contain',
     display: 'block',
   },
   cardMeta: { display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' },

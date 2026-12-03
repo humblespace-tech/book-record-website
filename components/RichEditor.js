@@ -73,6 +73,13 @@ export default function RichEditor({ initialValue, onChange }) {
         .tiptap-content li { margin: 0 0 0.3rem; }
         .tiptap-content blockquote { border-left: 3px solid #D4774E; margin: 1.2rem 0; padding: 0.3rem 0 0.3rem 1.1rem; color: #8B7E66; font-style: italic; }
         .tiptap-content img { max-width: 100%; height: auto; border-radius: 10px; margin: 1rem 0; }
+        /* Image directly under a section header sits flush with it (no gap) — matches
+           the public post page. Covers a bare <img> and a Markdown-rendered <p><img></p>. */
+        .tiptap-content h2 + img, .tiptap-content h3 + img { margin-top: 0; }
+        .tiptap-content h2:has(+ img), .tiptap-content h3:has(+ img) { margin-bottom: 0.4rem; }
+        .tiptap-content h2 + p:has(> img:first-child), .tiptap-content h3 + p:has(> img:first-child) { margin-top: 0; }
+        .tiptap-content h2 + p:has(> img:first-child) img, .tiptap-content h3 + p:has(> img:first-child) img { margin-top: 0; }
+        .tiptap-content h2:has(+ p > img:first-child), .tiptap-content h3:has(+ p > img:first-child) { margin-bottom: 0.4rem; }
         .tiptap-content hr { border: none; border-top: 2px solid #F4D9C6; margin: 1.6rem 0; }
         .tiptap-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #b7a88f; float: left; height: 0; pointer-events: none; }
       `}</style>

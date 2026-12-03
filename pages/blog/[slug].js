@@ -79,10 +79,13 @@ export default function BlogPost({ post, html }) {
         .blog-content li { margin: 0 0 0.4rem; }
         .blog-content blockquote { border-left: 3px solid #D4774E; margin: 1.4rem 0; padding: 0.3rem 0 0.3rem 1.2rem; color: #8B7E66; font-style: italic; }
         .blog-content img { max-width: 100%; height: auto; border-radius: 12px; margin: 1.2rem 0; box-shadow: 0 6px 20px rgba(62, 39, 35, 0.15); }
-        /* An image placed directly under a section header sits flush with it (no gap). */
-        .blog-content h2:has(+ p img:first-child), .blog-content h3:has(+ p img:first-child) { margin-bottom: 0.5rem; }
-        .blog-content h2 + p:has(img:first-child), .blog-content h3 + p:has(img:first-child) { margin-top: 0; }
-        .blog-content h2 + p:has(img:first-child) img, .blog-content h3 + p:has(img:first-child) img { margin-top: 0; }
+        /* An image placed directly under a section header sits flush with it (no gap).
+           Covers both a bare <img> (visual editor) and a Markdown-rendered <p><img></p>. */
+        .blog-content h2 + img, .blog-content h3 + img { margin-top: 0; }
+        .blog-content h2:has(+ img), .blog-content h3:has(+ img) { margin-bottom: 0.4rem; }
+        .blog-content h2 + p:has(> img:first-child), .blog-content h3 + p:has(> img:first-child) { margin-top: 0; }
+        .blog-content h2 + p:has(> img:first-child) img, .blog-content h3 + p:has(> img:first-child) img { margin-top: 0; }
+        .blog-content h2:has(+ p > img:first-child), .blog-content h3:has(+ p > img:first-child) { margin-bottom: 0.4rem; }
         .blog-content code { background: rgba(93, 78, 55, 0.08); padding: 0.1rem 0.4rem; border-radius: 6px; font-size: 0.92em; }
         .blog-content pre { background: rgba(93, 78, 55, 0.08); padding: 1rem; border-radius: 12px; overflow-x: auto; }
         .blog-content hr { border: none; border-top: 2px solid #F4D9C6; margin: 2rem 0; }

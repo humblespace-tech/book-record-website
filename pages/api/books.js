@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     }
   } else if (req.method === 'POST') {
     try {
-      const { title, author, isbn, genre, rating, notes, pages, coverUrl, dateFinished, favouriteQuote } = req.body
+      const { title, author, isbn, genre, rating, notes, pages, coverUrl, dateFinished, favouriteQuote, favourite, aside } = req.body
 
       if (!title || !author) {
         return res.status(400).json({ error: 'Title and author are required' })
@@ -48,6 +48,8 @@ export default async function handler(req, res) {
         coverUrl: coverUrl || '',
         dateFinished: dateFinished || '',
         favouriteQuote: favouriteQuote || '',
+        favourite: favourite === true || favourite === 'true',
+        aside: aside || '',
         createdAt: new Date(),
       }
 
@@ -60,7 +62,7 @@ export default async function handler(req, res) {
   } else if (req.method === 'PUT') {
     try {
       const { id } = req.query
-      const { title, author, isbn, genre, rating, notes, pages, coverUrl, dateFinished, favouriteQuote } = req.body
+      const { title, author, isbn, genre, rating, notes, pages, coverUrl, dateFinished, favouriteQuote, favourite, aside } = req.body
 
       if (!id) {
         return res.status(400).json({ error: 'Book ID is required' })
@@ -80,6 +82,8 @@ export default async function handler(req, res) {
         coverUrl: coverUrl || '',
         dateFinished: dateFinished || '',
         favouriteQuote: favouriteQuote || '',
+        favourite: favourite === true || favourite === 'true',
+        aside: aside || '',
         updatedAt: new Date(),
       }
 

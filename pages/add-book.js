@@ -14,7 +14,7 @@ export default function AddBook() {
         }
     }, [authLoading, isAdmin, router])
     const [form, setForm] = useState({
-          title: '', author: '', isbn: '', genre: '', rating: '', notes: '', pages: '', coverUrl: '', dateFinished: '', favouriteQuote: ''
+          title: '', author: '', isbn: '', genre: '', rating: '', notes: '', pages: '', coverUrl: '', dateFinished: '', favouriteQuote: '', favourite: false, aside: ''
     })
 
   const [message, setMessage] = useState('')
@@ -26,8 +26,8 @@ export default function AddBook() {
   const GENRE_OPTIONS = ['Fiction', 'Non-Fiction', 'Science', 'History', 'Fantasy', 'Mystery', 'Philosophy', 'Business', 'Self-help', 'Life', 'Marketing', 'Other']
 
   const handleChange = (e) => {
-        const { name, value } = e.target
-        setForm(prev => ({ ...prev, [name]: value }))
+        const { name, value, type, checked } = e.target
+        setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
   }
 
   const toggleGenre = (g) => {
@@ -82,7 +82,7 @@ export default function AddBook() {
                 const data = await res.json()
                 if (res.ok) {
                           setMessage('Book added successfully!')
-                          setForm({ title: '', author: '', isbn: '', genre: '', rating: '', notes: '', pages: '', coverUrl: '', dateFinished: '', favouriteQuote: '' })
+                          setForm({ title: '', author: '', isbn: '', genre: '', rating: '', notes: '', pages: '', coverUrl: '', dateFinished: '', favouriteQuote: '', favourite: false, aside: '' })
                           if (showBooks) fetchBooks()
                 } else {
                           setMessage(data.error || 'Failed to add book')
@@ -202,7 +202,17 @@ export default function AddBook() {
   </div>
           <div style={styles.field}>
             <label style={styles.label}>Favourite Quote</label>
-            <textarea name="favouriteQuote" value={form.favouriteQuote} onChange={handleChange} style={{...styles.input, minHeight: '80px'}} placeholder="A favourite quote from the book" />
+            <textarea name="favouriteQuote" value={form.favouriteQuote} onChange={handleChange} style={{...styles.input, minHeight: '80px'}} placeholder="A favourite quote from the book (one per line for several)" />
+  </div>
+          <div style={styles.field}>
+            <label style={styles.label}>Aside (handwritten note on the book page)</label>
+            <input name="aside" value={form.aside} onChange={handleChange} style={styles.input} placeholder="e.g. one to reread" />
+  </div>
+          <div style={styles.field}>
+            <label style={{...styles.label, display: 'flex', alignItems: 'center', gap: '0.5rem', textTransform: 'none', letterSpacing: 0, cursor: 'pointer'}}>
+              <input type="checkbox" name="favourite" checked={form.favourite} onChange={handleChange} />
+              A favourite (shows on the favourites shelf)
+            </label>
   </div>
 {form.coverUrl && (
               <div style={styles.coverPreview}>

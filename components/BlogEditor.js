@@ -46,6 +46,7 @@ export default function BlogEditor({ existing }) {
     coverImage: existing?.coverImage || '',
     weekStart: existing?.weekStart || '',
     weekEnd: existing?.weekEnd || '',
+    type: existing?.type || 'issue',
   })
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
@@ -115,6 +116,16 @@ export default function BlogEditor({ existing }) {
           <div style={styles.field}>
             <label style={styles.label}>Excerpt</label>
             <textarea name="excerpt" value={form.excerpt} onChange={handleChange} style={{ ...styles.input, minHeight: '60px' }} placeholder="Short summary shown on the homepage feed" />
+          </div>
+
+          <div style={styles.field}>
+            <label style={styles.label}>Type</label>
+            <select name="type" value={form.type} onChange={handleChange} style={styles.input}>
+              <option value="issue">Issue (monthly digest)</option>
+              <option value="note">One-off · a note</option>
+              <option value="review">One-off · a review</option>
+              <option value="essay">One-off · an essay</option>
+            </select>
           </div>
 
           <div style={styles.field}>

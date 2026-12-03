@@ -1,0 +1,88 @@
+/* ---------------------------------------------------------------------------
+   humblespace — the cosy version
+   Shared design tokens + base styles. Imported once from pages/_app.js.
+   A quiet, warm reading nook: one narrow column, soft paper, Newsreader type.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --paper:       #F6F1E7; /* page background */
+  --ink:         #3A332D; /* main text */
+  --ink-soft:    #6B6058; /* secondary text, intro lines */
+  --ink-muted:   #7A6E64; /* nav links, teasers */
+  --ink-faint:   #8A7E73; /* dates, small italic meta */
+  --rule:        #E2DACB; /* hairlines */
+  --shelf:       #CDBFA8; /* bookshelf ledge line */
+  --link:        #9A4A2A; /* links, handwritten notes */
+  --link-hover:  #6E3018;
+  --sage:        #6F7F5C; /* small post-type labels */
+  --star:        #B38B5D; /* star ratings */
+  --placeholder: #DCD5C3; /* image / photo background */
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: var(--ink); text-decoration: none; }
+a:hover { color: var(--link); }
+
+::selection { background: rgba(154, 74, 42, 0.18); color: var(--ink); }
+
+/* A single, visible focus ring everywhere — keyboard users can always see
+   where they are. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Reusable shells ---------------------------------------------------------- */
+
+.cosy-page {
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 0 24px;
+}
+
+.cosy-col {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.cosy-col--wide { max-width: 720px; }
+
+/* Caveat handwriting aside — warm, slightly tilted, never used for UI/body. */
+.cosy-note {
+  font-family: 'Caveat', cursive;
+  color: var(--link);
+  transform: rotate(-2deg);
+  line-height: 1.2;
+}
+
+/* The horizontal shelf scrolls on small screens without a jarring scrollbar. */
+.cosy-shelf-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shelf) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+.cosy-shelf-scroll::-webkit-scrollbar { height: 6px; }
+.cosy-shelf-scroll::-webkit-scrollbar-thumb { background: var(--shelf); border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

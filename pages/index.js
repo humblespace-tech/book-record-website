@@ -283,9 +283,10 @@ const styles = {
     margin: '-1.8rem -1.8rem 1.3rem',
     height: '220px',
     // Letterbox: images that don't match the band are shown whole (contain),
-    // with this solid filling the leftover space instead of being cropped. The
-    // deep brown (the site's heading color) frames images like a gallery mat.
-    background: '#3E2723',
+    // with this solid filling the leftover space instead of being cropped. A warm
+    // camel frames images like a gallery mat — enough contrast against the pale
+    // cards to read as intentional, without the heaviness of a dark mat.
+    background: '#BFA47B',
   },
   cardCoverImg: {
     width: '100%',

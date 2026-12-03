@@ -283,8 +283,9 @@ const styles = {
     margin: '-1.8rem -1.8rem 1.3rem',
     height: '220px',
     // Letterbox: images that don't match the band are shown whole (contain),
-    // with this warm solid filling the leftover space instead of being cropped.
-    background: '#EADBC8',
+    // with this solid filling the leftover space instead of being cropped. The
+    // deep brown (the site's heading color) frames images like a gallery mat.
+    background: '#3E2723',
   },
   cardCoverImg: {
     width: '100%',

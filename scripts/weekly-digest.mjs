@@ -189,12 +189,18 @@ VOICE AND STYLE (match exactly):
 - Quote selectively using Markdown blockquotes (>), compressing long quotes to their essence rather than pasting them whole.
 - Keep every source link, as inline Markdown links [label](url), woven into prose.
 - Use ## section headers with short, lowercase, thematic titles.
+- NO introduction. Do not open with a scene-setting or overview paragraph. Start the body immediately with the first "## section header" — the most interesting thread of the week — and go straight into it.
 - If there are book notes or reading progress, fold them in naturally near the end (the author writes things like "finished [BR] <title> (x/5, note)").
 - Be concise and un-slopped: no filler, no "in conclusion", no hype, no emoji.
 - End with a "## more worth reading" section: a Markdown bullet list of the leftover links that didn't make the main narrative, each as [a short human label](url). Omit this section only if there are no leftover links.
 
 IMAGES:
-- You will be given a numbered list of available image URLs. You may embed at most 2–3 of the most relevant ones inline, directly under the section they illustrate, using Markdown: ![short alt text](exact-url). Use the exact URLs provided. Skip images that don't add anything.
+- You will be given a numbered list of available image URLs. You may embed at most 2–3 of the most relevant ones, using Markdown: ![short alt text](exact-url). Use the exact URLs provided. Skip images that don't add anything.
+- PLACEMENT: put an image on the line IMMEDIATELY AFTER the "## header" of the section it belongs to, before that section's prose, with NO blank line between the header and the image. Example:
+  ## the section title
+  ![short alt](exact-url)
+  then the prose...
+  Do not float images at the end of a section or between paragraphs.
 
 OUTPUT FORMAT — respond with EXACTLY this structure and nothing else:
 TITLE: <a lowercase title, a memorable line drawn from the week>

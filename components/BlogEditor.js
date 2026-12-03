@@ -10,12 +10,27 @@ marked.setOptions({ breaks: true, gfm: true })
 // The visual editor touches the DOM, so load it client-side only.
 const RichEditor = dynamic(() => import('./RichEditor'), { ssr: false })
 
+// Markdown wraps an image in a paragraph (<p><img><br>prose</p>). TipTap's Image
+// is a BLOCK node, so when it loads such HTML it hoists the image out of that
+// paragraph and leaves an empty <p></p> stranded between the header and the image
+// — which renders as a gap and gets written back into the saved HTML. Lifting the
+// image out of its wrapper <p> up front gives TipTap a clean <h2> + <img> that
+// stays adjacent (so the flush-spacing CSS applies), and the second pass heals any
+// draft that was already saved with that empty paragraph.
+function liftImages(html) {
+  return String(html || '')
+    .replace(/<p>\s*(<img\b[^>]*>)\s*(?:<br\s*\/?>\s*)?(.*?)<\/p>/gis,
+      (_, img, rest) => (rest.trim() ? `${img}<p>${rest}</p>` : img))
+    .replace(/(<\/h[1-6]>)\s*<p>\s*(?:<br\s*\/?>)?\s*<\/p>\s*(<img\b)/gi, '$1$2')
+}
+
 // The editor works in HTML. Older posts are Markdown, so convert them once for
 // the initial editor content; new/edited posts are already HTML.
 function toHtml(content) {
   const c = content || ''
   if (!c) return ''
-  return /<(p|h[1-6]|ul|ol|blockquote|img|hr|pre|figure|br|strong|em)\b/i.test(c) ? c : marked.parse(c)
+  const html = /<(p|h[1-6]|ul|ol|blockquote|img|hr|pre|figure|br|strong|em)\b/i.test(c) ? c : marked.parse(c)
+  return liftImages(html)
 }
 
 // Shared create/edit form for blog posts. `existing` is null when creating.

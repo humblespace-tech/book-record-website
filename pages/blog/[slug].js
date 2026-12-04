@@ -30,7 +30,7 @@ export default function BlogPost({ post, html, topCover, prev }) {
       <article className="cosy-col" style={st.col}>
         <nav aria-label="Main" style={st.nav}>
           <Link href="/" style={st.navLink}>← humblespace</Link>
-          <Link href="/library" style={st.navLink}>bookshelf</Link>
+          <Link href="/bookshelf" style={st.navLink}>bookshelf</Link>
         </nav>
 
         <header style={st.header}>

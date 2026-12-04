@@ -24,7 +24,7 @@ export default function Quotes() {
       </Head>
       <main className="cosy-col" style={st.col}>
         <nav aria-label="Main" style={st.nav}>
-          <Link href="/library" style={st.navLink}>← bookshelf</Link>
+          <Link href="/bookshelf" style={st.navLink}>← bookshelf</Link>
           <Link href="/" style={st.navLink}>humblespace</Link>
         </nav>
 
@@ -44,7 +44,7 @@ export default function Quotes() {
                 <figure key={book._id + '-' + i} style={st.item}>
                   <blockquote style={st.quote}>&ldquo;{q}&rdquo;</blockquote>
                   <figcaption style={st.cap}>
-                    <Link href={`/library/${bookSlug(book.title)}`} style={st.capLink}>{book.title}</Link>
+                    <Link href={`/bookshelf/${bookSlug(book.title)}`} style={st.capLink}>{book.title}</Link>
                     <span style={st.capAuthor}> — {book.author}</span>
                   </figcaption>
                 </figure>

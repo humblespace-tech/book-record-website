@@ -145,7 +145,7 @@ export default function Bookshelf() {
 
         <header style={st.header}>
           <h1 style={st.h1}>bookshelf</h1>
-          <p style={st.intro}>Books that kept me company, shelved by the year I finished them. Tap a spine.</p>
+          <p style={st.intro}>Books that kept me company, shelved by the year I finished them.</p>
           <nav aria-label="Bookshelf" style={st.subNav}>
             <Link href="/search" style={st.subLink}>search</Link>
             <Link href="/statistics" style={st.subLink}>reading stats</Link>
@@ -224,7 +224,7 @@ export default function Bookshelf() {
                       {firstSentence(sel.notes) && <p style={st.detailNote}>{firstSentence(sel.notes)}</p>}
                       <p style={st.detailMeta}>
                         {finishedLabel(sel.dateFinished) && <>finished {finishedLabel(sel.dateFinished)} · </>}
-                        <Link href={`/library/${bookSlug(sel.title)}`} style={st.detailLink}>read the full note →</Link>
+                        <Link href={`/bookshelf/${bookSlug(sel.title)}`} style={st.detailLink}>read the full note →</Link>
                       </p>
                       {isAdmin && (
                         <div style={st.detailAdmin}>

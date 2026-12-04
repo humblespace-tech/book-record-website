@@ -194,7 +194,7 @@ export default function Statistics() {
       <Head><title>reading stats · humblespace</title></Head>
       <main className="cosy-col cosy-col--wide" style={st.col}>
         <nav aria-label="Main" style={st.nav}>
-          <Link href="/library" style={st.navLink}>← bookshelf</Link>
+          <Link href="/bookshelf" style={st.navLink}>← bookshelf</Link>
           <Link href="/" style={st.navLink}>humblespace</Link>
         </nav>
 

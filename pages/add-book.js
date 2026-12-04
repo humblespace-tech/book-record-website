@@ -140,7 +140,7 @@ export default function AddBook() {
             <title>Add Book - humblespace</title>
     </Head>
         <main style={styles.main}>
-        <Link href="/library" style={styles.backBtn}>Back to Bookshelf</Link>
+        <Link href="/bookshelf" style={styles.backBtn}>Back to Bookshelf</Link>
           <h1 style={styles.title}>Add a New Book</h1>
   {message && <p style={{...styles.message, background: message.includes('successfully') ? 'rgba(168,181,160,0.2)' : message.includes('found') ? 'rgba(201,169,97,0.15)' : 'rgba(180,80,80,0.15)', borderColor: message.includes('successfully') ? '#A8B5A0' : message.includes('found') ? '#C9A961' : '#b45050'}}>{message}</p>}
           <form onSubmit={handleSubmit} style={styles.form}>

@@ -21,7 +21,7 @@ export default function BookPage({ book, mentions, neighbours, alsoBy, prev, nex
 
       <article className="cosy-col" style={st.col}>
         <nav aria-label="Main" style={st.nav}>
-          <Link href="/library" style={st.navLink}>← bookshelf</Link>
+          <Link href="/bookshelf" style={st.navLink}>← bookshelf</Link>
           <Link href="/" style={st.navLink}>humblespace</Link>
         </nav>
 
@@ -83,7 +83,7 @@ export default function BookPage({ book, mentions, neighbours, alsoBy, prev, nex
                     return (
                       <Link
                         key={n.slug}
-                        href={`/library/${n.slug}`}
+                        href={`/bookshelf/${n.slug}`}
                         aria-label={n.title}
                         aria-current={isCurrent ? 'page' : undefined}
                         style={{
@@ -101,7 +101,7 @@ export default function BookPage({ book, mentions, neighbours, alsoBy, prev, nex
                 </div>
               )}
               {alsoBy && (
-                <Link href={`/library/${alsoBy.slug}`} style={st.alsoBy}>
+                <Link href={`/bookshelf/${alsoBy.slug}`} style={st.alsoBy}>
                   <span className="cosy-note" style={st.alsoByNote}>also by {alsoBy.lastName}</span>
                   <span style={st.alsoByTitle}>
                     {alsoBy.title}{' '}
@@ -115,10 +115,10 @@ export default function BookPage({ book, mentions, neighbours, alsoBy, prev, nex
 
         <nav aria-label="More books" style={st.more}>
           {prev
-            ? <Link href={`/library/${prev.slug}`} style={st.moreLink}>← {prev.title}</Link>
+            ? <Link href={`/bookshelf/${prev.slug}`} style={st.moreLink}>← {prev.title}</Link>
             : <span />}
           {next
-            ? <Link href={`/library/${next.slug}`} style={st.moreLink}>{next.title} →</Link>
+            ? <Link href={`/bookshelf/${next.slug}`} style={st.moreLink}>{next.title} →</Link>
             : <span />}
         </nav>
       </article>

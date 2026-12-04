@@ -49,7 +49,7 @@ export default function Search() {
       <Head><title>search · humblespace</title></Head>
       <main className="cosy-col cosy-col--wide" style={st.col}>
         <nav aria-label="Main" style={st.nav}>
-          <Link href="/library" style={st.navLink}>← bookshelf</Link>
+          <Link href="/bookshelf" style={st.navLink}>← bookshelf</Link>
           <Link href="/" style={st.navLink}>humblespace</Link>
         </nav>
 
@@ -110,7 +110,7 @@ export default function Search() {
             ) : (
               <div style={st.list}>
                 {filtered.map(book => (
-                  <Link key={book._id} href={`/library/${bookSlug(book.title)}`} style={st.row}>
+                  <Link key={book._id} href={`/bookshelf/${bookSlug(book.title)}`} style={st.row}>
                     <span style={st.rowTitle}>
                       {book.title}{' '}
                       {stars(book.rating) && <span style={st.rowStars}>{stars(book.rating)}</span>}

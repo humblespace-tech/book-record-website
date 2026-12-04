@@ -88,7 +88,7 @@ export default function Home({ initialPosts }) {
               <div style={st.tagline}>life in books &amp; ideas</div>
             </div>
             <nav aria-label="Main" style={st.nav}>
-              <Link href="/library" style={st.navLink}>bookshelf</Link>
+              <Link href="/bookshelf" style={st.navLink}>bookshelf</Link>
               <a href="https://t.me/humblespace" style={st.navLink}>telegram</a>
               {isAdmin && <Link href="/blog/new" style={st.navLink}>write</Link>}
               {isAdmin && <button onClick={logout} style={st.navBtnLink}>log out</button>}

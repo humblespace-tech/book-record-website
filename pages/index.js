@@ -221,7 +221,11 @@ const st = {
   intro: { fontSize: '19px', lineHeight: 1.55, color: 'var(--ink-soft)' },
 
   featured: { display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap', color: 'var(--ink)' },
-  featuredImg: { flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px', objectFit: 'cover', background: 'var(--placeholder)' },
+  // The whole cover shows inside a sand frame, like a print on a card, whatever its shape.
+  featuredImg: {
+    flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px',
+    objectFit: 'contain', background: '#E2DACB', padding: '8px', boxSizing: 'border-box',
+  },
   featuredPlaceholder: { flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px', background: 'var(--placeholder)' },
   featuredText: { flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '8px' },
   featuredKicker: { fontSize: '15px', fontStyle: 'italic', color: 'var(--ink-faint)' },

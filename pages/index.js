@@ -4,36 +4,22 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import clientPromise from '../lib/mongodb'
 import { serializePost } from '../lib/blog'
+import { MONTHS_SHORT, postDate, rangeLabel, typeLabel, postType } from '../lib/cosy'
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const THIS_YEAR = new Date().getUTCFullYear()
+const TITLE = 'humblespace · life in books & ideas'
+const INTRO = 'A little corner for things worth reading, and everything in between.'
 
-function formatRange(post) {
-  if (post.weekStart && post.weekEnd) {
-    const [sy, sm, sd] = post.weekStart.split('-').map(Number)
-    const [ey, em, ed] = post.weekEnd.split('-').map(Number)
-    if (sy && sm && sd && ey && em && ed) {
-      const lastDay = new Date(Date.UTC(ey, em, 0)).getUTCDate()
-      // A full calendar month shows as "Month Year".
-      if (sy === ey && sm === em && sd === 1 && ed === lastDay) {
-        return `${MONTHS[sm - 1]} ${sy}`
-      }
-      return `${MONTHS_SHORT[sm - 1]} ${sd} – ${MONTHS_SHORT[em - 1]} ${ed}, ${ey}`
-    }
-  }
-  const d = post.publishedAt || post.createdAt
-  if (d) {
-    const date = new Date(d)
-    if (!isNaN(date)) return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
-  }
-  return ''
+function sortNewest(a, b) {
+  const da = postDate(a), db = postDate(b)
+  return (db ? db.time : 0) - (da ? da.time : 0)
 }
 
 export default function Home({ initialPosts }) {
-  const { isAdmin, loading: authLoading, logout } = useAuth()
+  const { isAdmin, logout } = useAuth()
   const [posts, setPosts] = useState(initialPosts || [])
 
-  // Once we know the viewer is an admin, reload including drafts.
+  // Once we know the viewer is the author, reload including drafts.
   useEffect(() => {
     if (!isAdmin) return
     fetch('/api/blog?all=1')
@@ -42,107 +28,160 @@ export default function Home({ initialPosts }) {
       .catch(() => {})
   }, [isAdmin])
 
-  const deletePost = async (slug, title) => {
-    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return
-    try {
-      const res = await fetch('/api/blog/' + slug, { method: 'DELETE' })
-      if (res.ok) setPosts(posts.filter(p => p.slug !== slug))
-      else alert('Failed to delete post')
-    } catch (err) {
-      alert('Failed to delete post')
-    }
-  }
+  const ordered = [...posts].sort(sortNewest)
+  const featured = ordered[0] || null
+  const rest = ordered.slice(1)
+
+  // Group the archive by year, newest first.
+  const byYear = {}
+  rest.forEach(p => {
+    const d = postDate(p)
+    const y = d ? d.year : 'undated'
+    ;(byYear[y] = byYear[y] || []).push(p)
+  })
+  const years = Object.keys(byYear)
+    .sort((a, b) => (b === 'undated' ? -1 : a === 'undated' ? 1 : b - a))
+
+  // Current year and the year before start open; older years start folded.
+  const [open, setOpen] = useState(() => {
+    const init = {}
+    years.forEach(y => { init[y] = (y !== 'undated' && Number(y) >= THIS_YEAR - 1) })
+    return init
+  })
+  const toggle = (y) => setOpen(o => ({ ...o, [y]: !o[y] }))
 
   const togglePublish = async (post) => {
     const nextStatus = post.status === 'published' ? 'draft' : 'published'
-    try {
-      const res = await fetch('/api/blog/' + post.slug, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus }),
-      })
-      if (res.ok) {
-        const updated = await res.json()
-        setPosts(posts.map(p => p.slug === post.slug ? { ...p, status: updated.status, publishedAt: updated.publishedAt } : p))
-      } else {
-        alert('Failed to update post')
-      }
-    } catch (err) {
-      alert('Failed to update post')
+    const res = await fetch('/api/blog/' + post.slug, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    })
+    if (res.ok) {
+      const updated = await res.json()
+      setPosts(posts.map(p => p.slug === post.slug ? { ...p, status: updated.status, publishedAt: updated.publishedAt } : p))
     }
   }
 
+  const deletePost = async (post) => {
+    if (!confirm(`Delete "${post.title}"? This cannot be undone.`)) return
+    const res = await fetch('/api/blog/' + post.slug, { method: 'DELETE' })
+    if (res.ok) setPosts(posts.filter(p => p.slug !== post.slug))
+  }
+
   return (
-    <div style={styles.container}>
+    <div className="cosy-page">
       <Head>
-        <title>Humblespace</title>
-        <meta name="description" content="Weekly distilled readings and reflections from the Humblespace Telegram channel." />
+        <title>{TITLE}</title>
+        <meta name="description" content={INTRO} />
+        <meta property="og:title" content={TITLE} />
+        <meta property="og:description" content={INTRO} />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <main style={styles.main}>
-        <h1 style={styles.title}>Humblespace</h1>
-        <p style={styles.description}>Life in books &amp; ideas</p>
-        <p style={styles.tagline}>A little corner for things worth reading, and everything in between</p>
-        <p style={styles.telegramLink}>
-          Join me on <a href="https://t.me/humblespace" target="_blank" rel="noopener noreferrer" style={styles.telegramAnchor}>Telegram</a>
-        </p>
+      <div className="cosy-col" style={st.col}>
+        <div style={st.top}>
+        <header style={st.header}>
+          <div style={st.topRow}>
+            <div style={st.brand}>
+              <div style={st.wordmark}>humblespace</div>
+              <div style={st.tagline}>life in books &amp; ideas</div>
+            </div>
+            <nav aria-label="Main" style={st.nav}>
+              <Link href="/bookshelf" style={st.navLink}>bookshelf</Link>
+              <a href="https://t.me/humblespace" style={st.navLink}>telegram</a>
+              {isAdmin && <Link href="/blog/new" style={st.navLink}>write</Link>}
+              {isAdmin && <button onClick={logout} style={st.navBtnLink}>log out</button>}
+            </nav>
+          </div>
+          <p style={st.intro}>{INTRO}</p>
+        </header>
 
-        <div style={styles.navButtons}>
-          <Link href="/library" style={styles.navBtn}>Bookshelf</Link>
-          {isAdmin && <Link href="/blog/new" style={styles.navBtn}>+ New Post</Link>}
-          {isAdmin && (
-            <button onClick={logout} style={styles.logoutBtn}>Logout</button>
+        {featured && (
+          <Link href={`/blog/${featured.slug}`} style={st.featured}>
+            {featured.coverImage
+              ? <img src={featured.coverImage} alt="" loading="lazy" decoding="async" style={st.featuredImg} />
+              : <div aria-hidden="true" style={st.featuredPlaceholder} />}
+            <div style={st.featuredText}>
+              <div style={st.featuredKicker}>
+                newest · {rangeLabel(featured).toLowerCase()}
+                {featured.status !== 'published' && <span style={st.draft}> · draft</span>}
+              </div>
+              <div style={st.featuredTitle}>{featured.title}</div>
+              {featured.excerpt && <div style={st.featuredTeaser}>{featured.excerpt}</div>}
+            </div>
+          </Link>
+        )}
+        </div>
+
+        <section style={st.archive}>
+          {ordered.length === 0 && (
+            <p style={st.empty}>Nothing here yet. Something new will land soon.</p>
           )}
-        </div>
-
-        <div style={styles.feedIntro}>
-          <h2 style={styles.feedIntroHeading}>Things worth keeping</h2>
-          <p style={styles.feedIntroSub}>A handpicked collection of reads, thoughts, and interesting finds</p>
-        </div>
-
-        <section style={styles.feed}>
-          {posts.length === 0 ? (
-            <p style={styles.empty}>
-              {authLoading ? 'Loading…' : 'No posts yet. The weekly digest will appear here.'}
-            </p>
-          ) : (
-            posts.map(post => (
-              <article key={post.slug} style={styles.card}>
-                {post.coverImage && (
-                  <Link href={`/blog/${post.slug}`} style={styles.cardCover}>
-                    <img src={post.coverImage} alt="" loading="lazy" decoding="async" style={styles.cardCoverImg} />
-                  </Link>
+          {years.map(year => {
+            const items = byYear[year]
+            const isOpen = !!open[year]
+            const label = year === 'undated' ? 'sometime' : year
+            return (
+              <div key={year} style={st.yearBlock}>
+                <button
+                  type="button"
+                  onClick={() => toggle(year)}
+                  aria-expanded={isOpen}
+                  style={st.yearHeader}
+                >
+                  <span style={st.yearLabel}>{label}</span>
+                  <span style={st.yearCount}>{items.length} {items.length === 1 ? 'thing' : 'things'}</span>
+                  <span style={st.yearArrow}>{isOpen ? 'fold up' : 'open'}</span>
+                </button>
+                {isOpen && (
+                  <div style={st.entries}>
+                    {items.map(p => {
+                      const d = postDate(p)
+                      const kind = typeLabel(postType(p))
+                      return (
+                        <div key={p.slug} style={st.entryWrap}>
+                          <Link href={`/blog/${p.slug}`} style={st.entry}>
+                            <span style={st.entryDate}>{d ? MONTHS_SHORT[d.month] : ''}</span>
+                            <span style={st.entryBody}>
+                              <span style={st.entryTitle}>
+                                {p.title}
+                                {kind && <span style={st.kind}> {kind}</span>}
+                                {p.status !== 'published' && <span style={st.draft}> · draft</span>}
+                              </span>
+                              {p.excerpt && <span style={st.entryTeaser}>{p.excerpt}</span>}
+                            </span>
+                          </Link>
+                          {isAdmin && (
+                            <div style={st.adminRow}>
+                              <Link href={`/blog/${p.slug}/edit`} style={st.adminLink}>edit</Link>
+                              <button onClick={() => togglePublish(p)} style={st.adminBtn}>
+                                {p.status === 'published' ? 'unpublish' : 'publish'}
+                              </button>
+                              <button onClick={() => deletePost(p)} style={st.adminBtnDanger}>delete</button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 )}
-                <div style={styles.cardMeta}>
-                  <span style={styles.cardDate}>{formatRange(post)}</span>
-                  {post.status !== 'published' && <span style={styles.draftBadge}>Draft</span>}
-                </div>
-                <h2 style={styles.cardTitle}>
-                  <Link href={`/blog/${post.slug}`} style={styles.cardTitleLink}>{post.title}</Link>
-                </h2>
-                {post.excerpt && <p style={styles.cardExcerpt}>{post.excerpt}</p>}
-                <div style={styles.cardFooter}>
-                  <Link href={`/blog/${post.slug}`} style={styles.readMore}>Read more →</Link>
-                  {isAdmin && (
-                    <span style={styles.adminControls}>
-                      <Link href={`/blog/${post.slug}/edit`} style={styles.editLink}>Edit</Link>
-                      <button onClick={() => togglePublish(post)} style={styles.smallBtn}>
-                        {post.status === 'published' ? 'Unpublish' : 'Publish'}
-                      </button>
-                      <button onClick={() => deletePost(post.slug, post.title)} style={styles.deleteSmallBtn}>Delete</button>
-                    </span>
-                  )}
-                </div>
-              </article>
-            ))
-          )}
+              </div>
+            )
+          })}
         </section>
-      </main>
 
-      <footer style={styles.footer}>
-        <p>&ldquo;A reader lives a thousand lives before they die.&rdquo; &mdash; George R.R. Martin</p>
-      </footer>
+        <footer style={st.footer}>
+          <p style={st.quote}>
+            &ldquo;A reader lives a thousand lives before they die.&rdquo;{' '}
+            <span style={st.quoteAttr}>— George R.R. Martin</span>
+          </p>
+          <p style={st.footerNote}>
+            If you&rsquo;d like to know when something new is up,{' '}
+            <a href="https://t.me/humblespace" style={st.footerLink}>I post it on telegram</a>. No pressure.
+          </p>
+        </footer>
+      </div>
     </div>
   )
 }
@@ -156,8 +195,6 @@ export async function getServerSideProps() {
       .find({ status: 'published' })
       .sort({ weekStart: -1, publishedAt: -1, createdAt: -1 })
       .toArray()
-    // Serialize (which derives coverImage from the content) then drop the
-    // heavy content field so the feed payload stays small.
     const initialPosts = docs.map(d => ({ ...serializePost(d), content: '' }))
     return { props: { initialPosts } }
   } catch (error) {
@@ -166,208 +203,65 @@ export async function getServerSideProps() {
   }
 }
 
-const styles = {
-  container: {
-    minHeight: '100vh',
-    background: 'linear-gradient(180deg, #FFFDF7 0%, #F5EBE0 50%, #F0E4D6 100%)',
-    padding: '2rem',
-  },
-  main: {
-    maxWidth: '760px',
-    margin: '0 auto',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    color: '#5D4E37',
-  },
-  title: {
-    fontSize: '3.2rem',
-    margin: '1rem 0 0.3rem',
-    color: '#3E2723',
-    fontWeight: '700',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    letterSpacing: '-0.5px',
-    textAlign: 'center',
-  },
-  description: {
-    fontSize: '1.15rem',
-    color: '#8B7E66',
-    fontStyle: 'italic',
-    fontFamily: "'Lora', Georgia, serif",
-    textAlign: 'center',
-  },
+const st = {
+  col: { padding: '72px 0 80px', display: 'flex', flexDirection: 'column', gap: '64px' },
+  // Header + newest post sit closer together (36px) than the page's other sections (64px).
+  top: { display: 'flex', flexDirection: 'column', gap: '36px' },
+  header: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' },
+  brand: { display: 'flex', flexDirection: 'column' },
+  wordmark: { fontSize: '30px', fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.1 },
   tagline: {
-    fontSize: '1rem',
-    color: '#5D4E37',
-    fontFamily: "'Lora', Georgia, serif",
-    textAlign: 'center',
-    maxWidth: '520px',
-    lineHeight: '1.6',
-    margin: '0.6rem auto 0',
+    fontFamily: "'Caveat', cursive", fontWeight: 500, fontSize: '22px', lineHeight: 1.1,
+    color: 'var(--link)', transform: 'rotate(-2deg)', marginLeft: '40px', alignSelf: 'flex-start',
   },
-  telegramLink: {
-    fontSize: '0.95rem',
-    color: '#8B7E66',
-    margin: '0.4rem 0 1.5rem',
-    fontFamily: "'Lora', Georgia, serif",
+  nav: { display: 'flex', gap: '20px', fontSize: '17px', fontStyle: 'italic', alignItems: 'baseline', flexWrap: 'wrap' },
+  navLink: { color: 'var(--ink-muted)', padding: '10px 0' },
+  navBtnLink: { color: 'var(--ink-muted)', padding: '10px 0', background: 'none', border: 0, cursor: 'pointer', font: 'inherit', fontStyle: 'italic' },
+  intro: { fontSize: '19px', lineHeight: 1.55, color: 'var(--ink-soft)' },
+
+  featured: { display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap', color: 'var(--ink)' },
+  // The whole cover shows inside a sand frame, like a print on a card, whatever its shape.
+  featuredImg: {
+    flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px',
+    objectFit: 'contain', background: '#E2DACB', padding: '8px', boxSizing: 'border-box',
   },
-  telegramAnchor: { color: '#D4774E', fontWeight: '600', textDecoration: 'none' },
-  navButtons: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '0.75rem',
-    justifyContent: 'center',
-    marginBottom: '2.5rem',
+  featuredPlaceholder: { flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px', background: 'var(--placeholder)' },
+  featuredText: { flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '8px' },
+  featuredKicker: { fontSize: '15px', fontStyle: 'italic', color: 'var(--ink-faint)' },
+  featuredTitle: { fontSize: '31px', lineHeight: 1.15, fontWeight: 500 },
+  featuredTeaser: { fontSize: '17px', lineHeight: 1.5, color: 'var(--ink-soft)' },
+
+  archive: { display: 'flex', flexDirection: 'column', gap: '40px' },
+  empty: { fontSize: '18px', fontStyle: 'italic', color: 'var(--ink-faint)' },
+  yearBlock: { display: 'flex', flexDirection: 'column', gap: '6px' },
+  yearHeader: {
+    display: 'flex', alignItems: 'baseline', gap: '12px', minHeight: '44px', padding: 0,
+    background: 'none', border: 0, borderBottom: '1px solid var(--rule)', cursor: 'pointer',
+    fontFamily: "'Newsreader', Georgia, serif", color: 'var(--ink)', textAlign: 'left',
   },
-  navBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '0.6rem 1.5rem',
-    background: '#5D4E37',
-    color: '#FFFDF7',
-    borderRadius: '30px',
-    textDecoration: 'none',
-    fontSize: '0.95rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-    boxShadow: '0 3px 10px rgba(93, 78, 55, 0.1)',
-    cursor: 'pointer',
-  },
-  logoutBtn: {
-    background: 'none',
-    border: 'none',
-    color: '#D4774E',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-    fontWeight: '600',
-  },
-  feedIntro: {
-    width: '100%',
-    textAlign: 'center',
-    margin: '0.5rem 0 2rem',
-    paddingTop: '1.5rem',
-    borderTop: '1px solid #EADBC8',
-  },
-  feedIntroHeading: {
-    fontSize: '1.7rem',
-    color: '#3E2723',
-    fontWeight: '700',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    margin: '0 0 0.3rem',
-  },
-  feedIntroSub: {
-    fontSize: '1rem',
-    color: '#8B7E66',
-    fontStyle: 'italic',
-    fontFamily: "'Lora', Georgia, serif",
-    margin: 0,
-  },
-  feed: { width: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' },
-  empty: {
-    textAlign: 'center',
-    color: '#8B7E66',
-    padding: '3rem 1rem',
-    fontFamily: "'Lora', Georgia, serif",
-    fontStyle: 'italic',
-  },
-  card: {
-    background: 'linear-gradient(135deg, #FFFDF7 0%, rgba(244, 217, 198, 0.3) 100%)',
-    borderRadius: '20px',
-    padding: '1.8rem',
-    border: '3px solid #F4D9C6',
-    boxShadow: '0 10px 30px rgba(93, 78, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-    overflow: 'hidden',
-  },
-  cardCover: {
-    display: 'block',
-    margin: '-1.8rem -1.8rem 1.3rem',
-    height: '220px',
-    // Letterbox: images that don't match the band are shown whole (contain),
-    // with this solid filling the leftover space instead of being cropped. A warm
-    // camel frames images like a gallery mat — enough contrast against the pale
-    // cards to read as intentional, without the heaviness of a dark mat.
-    background: '#BFA47B',
-  },
-  cardCoverImg: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    display: 'block',
-  },
-  cardMeta: { display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' },
-  cardDate: {
-    fontSize: '0.82rem',
-    color: '#C9A961',
-    fontFamily: "'Merriweather', Georgia, serif",
-    letterSpacing: '0.5px',
-    textTransform: 'uppercase',
-  },
-  draftBadge: {
-    fontSize: '0.72rem',
-    background: 'rgba(180, 80, 80, 0.12)',
-    color: '#b45050',
-    padding: '0.15rem 0.6rem',
-    borderRadius: '20px',
-    fontWeight: '600',
-    fontFamily: "'Merriweather', Georgia, serif",
-  },
-  cardTitle: {
-    fontSize: '1.7rem',
-    margin: '0 0 0.6rem',
-    color: '#3E2723',
-    fontWeight: '700',
-    fontFamily: "'Playfair Display', Georgia, serif",
-    lineHeight: '1.25',
-  },
-  cardTitleLink: { color: '#3E2723', textDecoration: 'none' },
-  cardExcerpt: {
-    fontSize: '1rem',
-    color: '#5D4E37',
-    lineHeight: '1.7',
-    fontFamily: "'Lora', Georgia, serif",
-    margin: '0 0 1rem',
-  },
-  cardFooter: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' },
-  readMore: {
-    color: '#D4774E',
-    textDecoration: 'none',
-    fontWeight: '600',
-    fontSize: '0.95rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-  },
-  adminControls: { display: 'flex', alignItems: 'center', gap: '0.6rem' },
-  editLink: {
-    color: '#5D4E37',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-  },
-  smallBtn: {
-    background: 'transparent',
-    border: '2px solid #5D4E37',
-    color: '#5D4E37',
-    padding: '0.3rem 0.8rem',
-    borderRadius: '20px',
-    cursor: 'pointer',
-    fontSize: '0.8rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-  },
-  deleteSmallBtn: {
-    background: 'transparent',
-    border: '2px solid #b45050',
-    color: '#b45050',
-    padding: '0.3rem 0.8rem',
-    borderRadius: '20px',
-    cursor: 'pointer',
-    fontSize: '0.8rem',
-    fontFamily: "'Merriweather', Georgia, serif",
-  },
-  footer: {
-    marginTop: '4rem',
-    textAlign: 'center',
-    color: '#8B7E66',
-    fontSize: '0.9rem',
-    fontStyle: 'italic',
-    fontFamily: "'Lora', Georgia, serif",
-  },
+  yearLabel: { fontSize: '22px', fontWeight: 500 },
+  yearCount: { fontSize: '15px', fontStyle: 'italic', color: 'var(--ink-faint)' },
+  yearArrow: { marginLeft: 'auto', fontSize: '15px', color: 'var(--ink-faint)', fontStyle: 'italic' },
+
+  entries: { display: 'flex', flexDirection: 'column' },
+  entryWrap: { display: 'flex', flexDirection: 'column' },
+  entry: { display: 'flex', gap: '20px', padding: '16px 0', flexWrap: 'wrap', color: 'var(--ink)' },
+  entryDate: { flex: '0 0 84px', fontSize: '15px', fontStyle: 'italic', color: 'var(--ink-faint)', paddingTop: '3px' },
+  entryBody: { flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px' },
+  entryTitle: { fontSize: '20px', lineHeight: 1.3 },
+  kind: { fontSize: '15px', fontStyle: 'italic', color: 'var(--sage)' },
+  entryTeaser: { fontSize: '16px', lineHeight: 1.5, color: 'var(--ink-muted)' },
+  draft: { fontSize: '14px', fontStyle: 'italic', color: '#A86A4A' },
+
+  adminRow: { display: 'flex', gap: '16px', padding: '0 0 10px 104px', fontSize: '14px', fontStyle: 'italic' },
+  adminLink: { color: 'var(--ink-faint)' },
+  adminBtn: { background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--ink-faint)', font: 'inherit', fontStyle: 'italic' },
+  adminBtnDanger: { background: 'none', border: 0, padding: 0, cursor: 'pointer', color: '#A14A3A', font: 'inherit', fontStyle: 'italic' },
+
+  footer: { display: 'flex', flexDirection: 'column', gap: '18px', paddingTop: '8px' },
+  quote: { fontSize: '21px', lineHeight: 1.5, fontStyle: 'italic', color: 'var(--ink-soft)' },
+  quoteAttr: { fontStyle: 'normal', fontSize: '15px', color: 'var(--ink-faint)' },
+  footerNote: { fontSize: '17px', color: 'var(--ink-soft)' },
+  footerLink: { color: 'var(--link)', textDecoration: 'underline', textUnderlineOffset: '3px' },
 }

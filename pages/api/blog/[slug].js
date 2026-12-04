@@ -43,7 +43,7 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'Post not found' })
       }
 
-      const { title, excerpt, content, status, weekStart, weekEnd, coverImage } = req.body
+      const { title, excerpt, content, status, weekStart, weekEnd, coverImage, type } = req.body
       const update = { updatedAt: new Date() }
 
       if (title !== undefined) update.title = String(title).trim()
@@ -51,6 +51,9 @@ export default async function handler(req, res) {
       if (content !== undefined) update.content = content
       if (weekStart !== undefined) update.weekStart = weekStart
       if (weekEnd !== undefined) update.weekEnd = weekEnd
+      if (type !== undefined) {
+        update.type = ['issue', 'note', 'review', 'essay'].includes(type) ? type : 'issue'
+      }
 
       // Explicit coverImage wins; otherwise keep in sync with the first image
       // in the content when the content changes and no cover was set manually.

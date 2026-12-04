@@ -45,7 +45,9 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Authentication required' })
     }
     try {
-      const { title, excerpt, content, status, weekStart, weekEnd, coverImage } = req.body
+      const { title, excerpt, content, status, weekStart, weekEnd, coverImage, type } = req.body
+      const VALID_TYPES = ['issue', 'note', 'review', 'essay']
+      const postType = VALID_TYPES.includes(type) ? type : 'issue'
 
       if (!title || !title.trim()) {
         return res.status(400).json({ error: 'Title is required' })
@@ -67,6 +69,7 @@ export default async function handler(req, res) {
         excerpt: (excerpt || '').trim(),
         content: content || '',
         coverImage: coverImage || firstImage(content),
+        type: postType,
         status: publish ? 'published' : 'draft',
         weekStart: weekStart || '',
         weekEnd: weekEnd || '',

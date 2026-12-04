@@ -23,7 +23,8 @@ export default function BlogPost({ post, html, topCover, prev }) {
   return (
     <div className="cosy-page">
       <Head>
-        <title>{post.title} · humblespace</title>
+        {/* One string, not mixed children: mixing adds a stray "<!-- -->" to the served title. */}
+        <title>{`${post.title} · humblespace`}</title>
         <meta name="description" content={post.excerpt || post.title} />
       </Head>
 

@@ -15,7 +15,8 @@ export default function BookPage({ book, mentions, neighbours, alsoBy, prev, nex
   return (
     <div className="cosy-page">
       <Head>
-        <title>{book.title} · bookshelf · humblespace</title>
+        {/* One string, not mixed children: mixing adds a stray "<!-- -->" to the served title. */}
+        <title>{`${book.title} · bookshelf · humblespace`}</title>
         <meta name="description" content={`${book.title} by ${book.author}`} />
       </Head>
 

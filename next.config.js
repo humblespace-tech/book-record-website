@@ -8,6 +8,14 @@ const nextConfig = {
             { source: '/library/:slug', destination: '/bookshelf/:slug', permanent: true },
         ]
     },
+    // Uploaded and copied images live at /media/<id>.<ext> (served by
+    // pages/api/images/[id].js). Posts store this public path, so storage can
+    // move later without rewriting any post.
+    async rewrites() {
+        return [
+            { source: '/media/:file', destination: '/api/images/:file' },
+        ]
+    },
 }
 
 module.exports = nextConfig

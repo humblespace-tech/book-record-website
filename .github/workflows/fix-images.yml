@@ -1,0 +1,38 @@
+name: Fix images
+
+# Keeps post images permanent: copies any image a post still loads from another
+# site (e.g. an expiring Telegram link) onto humblespace and points the post at
+# the copy. Recovers already-expired Telegram images from the channel when it
+# can. Runs weekly half an hour after the digest as a safety net, and by hand.
+on:
+  schedule:
+    # Sunday 18:30 Asia/Singapore (UTC+8) == Sunday 10:30 UTC.
+    - cron: '30 10 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only report what would change'
+        type: boolean
+        default: true
+
+concurrency:
+  group: fix-images
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Make post images permanent
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CHANNEL: ${{ vars.CHANNEL }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '' }}
+        run: node scripts/fix-images.mjs

@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/router'
 import { marked } from 'marked'
 import { useAuth } from '../lib/AuthContext'
+import { uploadImageFile } from '../lib/imageUpload'
 
 marked.setOptions({ breaks: true, gfm: true })
 
@@ -50,6 +51,20 @@ export default function BlogEditor({ existing }) {
   })
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [coverStatus, setCoverStatus] = useState('')
+  const coverInput = useRef(null)
+
+  const uploadCover = async (file) => {
+    if (!file) return
+    setCoverStatus('Uploading…')
+    try {
+      const url = await uploadImageFile(file)
+      setForm(prev => ({ ...prev, coverImage: url }))
+      setCoverStatus('')
+    } catch (e) {
+      setCoverStatus(e.message)
+    }
+  }
 
   useEffect(() => {
     if (!authLoading && !isAdmin) router.replace('/')
@@ -129,11 +144,16 @@ export default function BlogEditor({ existing }) {
           </div>
 
           <div style={styles.field}>
-            <label style={styles.label}>Cover image URL</label>
-            <input name="coverImage" value={form.coverImage} onChange={handleChange} style={styles.input} placeholder="Shown on the homepage card. Leave blank to use the first image in the post." />
+            <label style={styles.label}>Cover image</label>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input name="coverImage" value={form.coverImage} onChange={handleChange} style={{ ...styles.input, flex: 1 }} placeholder="Shown on the homepage card. Leave blank to use the first image in the post." />
+              <button type="button" onClick={() => coverInput.current && coverInput.current.click()} style={styles.uploadBtn} disabled={coverStatus === 'Uploading…'}>Upload</button>
+              <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/*" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; uploadCover(f) }} />
+            </div>
+            {coverStatus && <div role="status" style={{ marginTop: '0.4rem', fontSize: '0.85rem', fontStyle: 'italic', color: coverStatus === 'Uploading…' ? '#8B7E66' : '#A3412A' }}>{coverStatus}</div>}
             {form.coverImage && (
               <div style={{ marginTop: '0.6rem' }}>
-                <img src={form.coverImage} alt="Cover preview" style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '12px', boxShadow: '0 4px 15px rgba(62,39,35,0.15)' }} />
+                <img src={form.coverImage} alt="Cover preview" style={{ width: '100%', maxHeight: '200px', objectFit: 'contain', background: '#E2DACB', borderRadius: '12px' }} />
               </div>
             )}
           </div>
@@ -231,6 +251,17 @@ const styles = {
     textTransform: 'uppercase',
     letterSpacing: '0.5px',
     fontFamily: "'Merriweather', Georgia, serif",
+  },
+  uploadBtn: {
+    flex: '0 0 auto',
+    padding: '0 1rem',
+    borderRadius: '12px',
+    border: '2px solid #F4D9C6',
+    background: 'transparent',
+    color: '#5D4E37',
+    fontSize: '0.9rem',
+    cursor: 'pointer',
+    fontFamily: "'Lora', Georgia, serif",
   },
   input: {
     width: '100%',

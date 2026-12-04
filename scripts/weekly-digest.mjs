@@ -12,6 +12,10 @@
  * requirements are the Claude API key and the site's ADMIN_SECRET. A Telegram
  * bot token + user id are used only for the "draft ready" notification.
  *
+ * Images the digest embeds are copied onto the site before the draft is made
+ * (Telegram's image links expire within a day or so), so drafts and published
+ * posts keep showing them.
+ *
  * Env:
  *   ANTHROPIC_API_KEY   (required)  Claude API key
  *   ADMIN_SECRET        (required)  same value as the deployed site's ADMIN_SECRET
@@ -30,7 +34,8 @@
  *   WEEK_END=2026-11-30 node scripts/weekly-digest.mjs --dry-run  # backfill a specific week
  */
 
-import crypto from 'node:crypto'
+import { fetchChannelPage, parseMessages } from './lib/telegram.mjs'
+import { adminToken as mintAdminToken, externalImages, replaceImageUrls, copyImages } from './lib/site-images.mjs'
 
 const CFG = {
   apiKey: process.env.ANTHROPIC_API_KEY || '',
@@ -75,95 +80,11 @@ function getWeekWindow() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Telegram public web view (t.me/s/<channel>) scraper.
-// ---------------------------------------------------------------------------
-function decodeEntities(s) {
-  return String(s)
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&amp;/g, '&')
-}
-const stripTags = (s) => String(s).replace(/<[^>]+>/g, '')
-
-function htmlToText(html) {
-  let s = html
-  s = s.replace(/<br\s*\/?>/gi, '\n')
-  // Preserve links as Markdown; keep bare urls when the label is just the url.
-  s = s.replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
-    const t = decodeEntities(stripTags(label)).trim()
-    return t && t !== href ? `[${t}](${href})` : href
-  })
-  s = stripTags(s)
-  s = decodeEntities(s)
-  return s.replace(/\n{3,}/g, '\n\n').trim()
-}
-
-async function fetchPage(before) {
-  const url = `https://t.me/s/${CFG.channel}${before ? `?before=${before}` : ''}`
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HumblespaceDigest/1.0)' } })
-  if (!res.ok) throw new Error(`t.me fetch ${res.status} for ${url}`)
-  return res.text()
-}
-
-function parseMessages(html) {
-  const out = []
-  // Split into per-message blocks; each real message carries a data-post id.
-  const blocks = html.split('js-widget_message_wrap').slice(1)
-  // Fallback split marker name varies; also try the non-js class.
-  const chunks = blocks.length ? blocks : html.split('tgme_widget_message_wrap').slice(1)
-  for (const block of chunks) {
-    const idM = block.match(/data-post="[^/]+\/(\d+)"/)
-    if (!idM) continue
-    const id = Number(idM[1])
-
-    const timeM = block.match(/<time[^>]*datetime="([^"]+)"/)
-    const dateMs = timeM ? Date.parse(timeM[1]) : NaN
-
-    // Main message text (exclude reply previews, which use js-message_reply_text).
-    // Cut the slice before sibling blocks (link preview, reactions, footer) so
-    // their markup doesn't leak into the text — the author's pasted URL already
-    // lives in the text itself, so dropping the preview loses nothing.
-    let text = ''
-    const tStart = block.search(/class="tgme_widget_message_text js-message_text"/)
-    if (tStart >= 0) {
-      const gt = block.indexOf('>', tStart)
-      let end = block.length
-      for (const marker of [
-        'tgme_widget_message_link_preview',
-        'tgme_widget_message_reactions',
-        'tgme_widget_message_footer',
-      ]) {
-        const idx = block.indexOf(marker, gt)
-        if (idx > 0 && idx < end) end = idx
-      }
-      let slice = block.slice(gt + 1, end)
-      const lastClose = slice.lastIndexOf('</div>')
-      if (lastClose > 0) slice = slice.slice(0, lastClose)
-      text = htmlToText(slice)
-    }
-
-    // Images: direct photos + link-preview images (ignore tiny emoji/sticker urls).
-    const images = []
-    const re = /background-image:url\('([^']+)'\)/g
-    let mm
-    while ((mm = re.exec(block)) !== null) {
-      const u = mm[1].replace(/\\\//g, '/')
-      if (/telesco\.pe|cdn.*telegram/i.test(u)) images.push(u)
-    }
-
-    if (!text && images.length === 0) continue
-    out.push({ id, dateMs, dateIso: timeM ? timeM[1] : '', text, images })
-  }
-  return out
-}
-
 async function collectWeek(win) {
   const seen = new Map()
   let before = undefined
   for (let page = 0; page < CFG.maxPages; page++) {
-    const html = await fetchPage(before)
+    const html = await fetchChannelPage(CFG.channel, before)
     const msgs = parseMessages(html)
     if (msgs.length === 0) break
     for (const m of msgs) seen.set(m.id, m)
@@ -264,9 +185,7 @@ function parseDigest(raw) {
 // ---------------------------------------------------------------------------
 // Publish draft via the site API (mints the admin cookie from ADMIN_SECRET).
 // ---------------------------------------------------------------------------
-function adminToken() {
-  return crypto.createHmac('sha256', CFG.adminSecret).update('admin-session').digest('hex')
-}
+const adminToken = () => mintAdminToken(CFG.adminSecret)
 
 async function weekAlreadyDrafted(win) {
   const res = await fetch(`${CFG.siteUrl}/api/blog?all=1`, {
@@ -343,6 +262,22 @@ async function main() {
   const digest = await distill(posts, win)
   if (!digest.content) die('Claude returned an empty digest')
 
+  // Telegram's image links stop working after a while, so store a copy of each
+  // image on the site now, while the links are fresh, and point the draft at it.
+  let imageWarning = ''
+  const images = externalImages(digest.content)
+  if (images.length) {
+    log(`${CFG.dryRun ? 'Checking' : 'Saving copies of'} ${images.length} image(s)…`)
+    const { map, failed } = await copyImages(images, {
+      siteUrl: CFG.siteUrl, secret: CFG.adminSecret, source: 'telegram', dryRun: CFG.dryRun, log,
+    })
+    digest.content = replaceImageUrls(digest.content, map)
+    if (failed.length) {
+      imageWarning = `\n\n⚠️ ${failed.length} image(s) couldn't be saved and may stop showing: ` +
+        `${failed.map((f) => f.alt || 'untitled').join(', ')}. Run "Fix images" in GitHub Actions, or re-add them in the editor.`
+    }
+  }
+
   if (CFG.dryRun) {
     log('\n================= DRY RUN — DIGEST PREVIEW =================\n')
     log(`TITLE:   ${digest.title}`)
@@ -362,7 +297,8 @@ async function main() {
   const sent = await notify(
     `📝 Humblespace weekly draft ready for review\n\n` +
     `"${digest.title}"\n${win.weekStart} → ${win.weekEnd} · ${posts.length} posts\n\n` +
-    `Review & publish: ${editUrl}`
+    `Review & publish: ${editUrl}` +
+    imageWarning
   )
   log(sent ? 'Telegram notification sent.' : 'No Telegram notification (bot token/user id not set).')
 }

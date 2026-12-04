@@ -121,7 +121,7 @@ export default function BlogEditor({ existing }) {
           <div style={styles.field}>
             <label style={styles.label}>Type</label>
             <select name="type" value={form.type} onChange={handleChange} style={styles.input}>
-              <option value="issue">Issue (monthly digest)</option>
+              <option value="issue">Digest</option>
               <option value="note">One-off · a note</option>
               <option value="review">One-off · a review</option>
               <option value="essay">One-off · an essay</option>
@@ -140,14 +140,18 @@ export default function BlogEditor({ existing }) {
 
           <div style={styles.row}>
             <div style={styles.field}>
-              <label style={styles.label}>Week start</label>
+              <label style={styles.label}>Covers from</label>
               <input name="weekStart" type="date" value={form.weekStart} onChange={handleChange} style={styles.input} />
             </div>
             <div style={styles.field}>
-              <label style={styles.label}>Week end</label>
+              <label style={styles.label}>Covers to</label>
               <input name="weekEnd" type="date" value={form.weekEnd} onChange={handleChange} style={styles.input} />
             </div>
           </div>
+          <p style={styles.hint}>
+            A whole month (1st to last day) shows as &ldquo;december 2026&rdquo;; a week shows as &ldquo;30 nov – 6 dec 2026&rdquo;.
+            For a one-off, leave both blank and it shows the day you publish.
+          </p>
 
           <div style={styles.field}>
             <label style={styles.label}>Content</label>
@@ -216,6 +220,7 @@ const styles = {
     boxShadow: '0 10px 30px rgba(93, 78, 55, 0.12)',
   },
   row: { display: 'flex', gap: '1rem', flexWrap: 'wrap' },
+  hint: { margin: '-0.4rem 0 1.2rem', fontSize: '0.88rem', fontStyle: 'italic', color: '#8B7E66', lineHeight: 1.5 },
   field: { flex: '1', minWidth: '200px', marginBottom: '1rem' },
   label: {
     display: 'block',

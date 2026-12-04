@@ -2,10 +2,23 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
+import { useRef, useState } from 'react'
+import { uploadImageFile, saveImageFromLink } from '../lib/imageUpload'
+
+const imageFiles = (list) => Array.from(list || []).filter((f) => f.type && f.type.startsWith('image/'))
 
 // Visual editor (TipTap). Toolbar buttons toggle formatting on and off, and it
-// reads/writes HTML.
+// reads/writes HTML. Images are stored on the site (uploaded, dropped, pasted,
+// or copied from a link), so posts never depend on another site keeping them.
 export default function RichEditor({ initialValue, onChange }) {
+  const [imageMenu, setImageMenu] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [imageError, setImageError] = useState('')
+  const fileInput = useRef(null)
+  // The editor's drop/paste handlers are created once; this ref lets them call
+  // the current upload function.
+  const uploadRef = useRef(null)
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3] } }),
@@ -13,7 +26,24 @@ export default function RichEditor({ initialValue, onChange }) {
       Image,
     ],
     content: initialValue || '',
-    editorProps: { attributes: { class: 'tiptap-content' } },
+    editorProps: {
+      attributes: { class: 'tiptap-content' },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = moved ? [] : imageFiles(event.dataTransfer && event.dataTransfer.files)
+        if (!files.length) return false
+        event.preventDefault()
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
+        if (uploadRef.current) uploadRef.current(files, at ? at.pos : null)
+        return true
+      },
+      handlePaste: (_view, event) => {
+        const files = imageFiles(event.clipboardData && event.clipboardData.files)
+        if (!files.length) return false
+        event.preventDefault()
+        if (uploadRef.current) uploadRef.current(files, null)
+        return true
+      },
+    },
     onUpdate: ({ editor }) => onChange && onChange(editor.getHTML()),
     immediatelyRender: false,
   })
@@ -32,9 +62,47 @@ export default function RichEditor({ initialValue, onChange }) {
     lineHeight: 1,
   })
 
-  const addImage = () => {
-    const url = window.prompt('Image URL (paste a link to an image)')
-    if (url) editor.chain().focus().setImage({ src: url }).run()
+  // Upload files and insert each as an image, at the drop point if given,
+  // otherwise at the cursor.
+  const insertImages = async (files, pos) => {
+    setImageMenu(false)
+    setImageError('')
+    let at = pos
+    for (let i = 0; i < files.length; i++) {
+      setBusy(files.length > 1 ? `Uploading image ${i + 1} of ${files.length}…` : 'Uploading image…')
+      try {
+        const node = { type: 'image', attrs: { src: await uploadImageFile(files[i]), alt: '' } }
+        if (at != null) {
+          editor.chain().focus().insertContentAt(at, node).run()
+          at = null // the rest follow on from the cursor, which now sits after it
+        } else {
+          editor.chain().focus().insertContent(node).run()
+        }
+      } catch (e) {
+        setImageError(e.message)
+        break
+      }
+    }
+    setBusy('')
+  }
+  uploadRef.current = insertImages
+
+  const addImageFromLink = async () => {
+    const url = (window.prompt('Paste a link to an image') || '').trim()
+    if (!url) return
+    setImageMenu(false)
+    setImageError('')
+    setBusy('Saving a copy of the image…')
+    try {
+      editor.chain().focus().setImage({ src: await saveImageFromLink(url), alt: '' }).run()
+    } catch (e) {
+      const useOriginal = window.confirm(
+        `Couldn’t save a copy: ${e.message}\n\nInsert the original link instead? It may stop working if that site removes the image.`,
+      )
+      if (useOriginal) editor.chain().focus().setImage({ src: url, alt: '' }).run()
+    } finally {
+      setBusy('')
+    }
   }
   const setLink = () => {
     const prev = editor.getAttributes('link').href
@@ -58,9 +126,33 @@ export default function RichEditor({ initialValue, onChange }) {
         <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} style={btn(editor.isActive('orderedList'))}>1. List</button>
         <span style={divider} />
         <button type="button" onClick={setLink} style={btn(editor.isActive('link'))}>Link</button>
-        <button type="button" onClick={addImage} style={btn(false)}>Image</button>
+        <button type="button" onClick={() => setImageMenu((v) => !v)} style={btn(imageMenu)} aria-expanded={imageMenu} disabled={!!busy}>Image</button>
         <button type="button" onClick={() => editor.chain().focus().setHorizontalRule().run()} style={btn(false)}>— HR</button>
       </div>
+      {imageMenu && (
+        <div style={subRow}>
+          <button type="button" onClick={() => fileInput.current && fileInput.current.click()} style={btn(false)}>Upload from computer</button>
+          <button type="button" onClick={addImageFromLink} style={btn(false)}>Use a link</button>
+          <span style={hint}>or drag an image into the post, or paste one</span>
+        </div>
+      )}
+      {(busy || imageError) && (
+        <div role="status" style={{ ...subRow, color: imageError ? '#A3412A' : '#8B7E66', fontStyle: 'italic' }}>
+          {busy || imageError}
+        </div>
+      )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp,image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = imageFiles(e.target.files)
+          e.target.value = ''
+          if (files.length) insertImages(files, null)
+        }}
+      />
       <EditorContent editor={editor} />
       <style jsx global>{`
         .tiptap-content { min-height: 420px; padding: 1.2rem 1.4rem; outline: none; font-family: 'Lora', Georgia, serif; color: #5D4E37; font-size: 1.02rem; line-height: 1.8; }
@@ -97,3 +189,13 @@ const toolbar = {
   background: 'rgba(244, 217, 198, 0.25)',
 }
 const divider = { width: '1px', height: '20px', background: '#E0CDB4', margin: '0 0.25rem' }
+const subRow = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '0.5rem',
+  alignItems: 'center',
+  padding: '0.5rem 0.7rem',
+  borderBottom: '1px solid #F4D9C6',
+  fontSize: '0.85rem',
+}
+const hint = { color: '#8B7E66', fontStyle: 'italic', fontSize: '0.82rem' }

@@ -7,6 +7,8 @@ import { serializePost } from '../lib/blog'
 import { MONTHS_SHORT, postDate, rangeLabel, typeLabel, postType } from '../lib/cosy'
 
 const THIS_YEAR = new Date().getUTCFullYear()
+const TITLE = 'humblespace · life in books & ideas'
+const INTRO = 'A little corner for things worth reading, and everything in between.'
 
 function sortNewest(a, b) {
   const da = postDate(a), db = postDate(b)
@@ -70,15 +72,21 @@ export default function Home({ initialPosts }) {
   return (
     <div className="cosy-page">
       <Head>
-        <title>humblespace</title>
-        <meta name="description" content="Life in books & ideas. A little corner for things worth reading, and everything in between." />
+        <title>{TITLE}</title>
+        <meta name="description" content={INTRO} />
+        <meta property="og:title" content={TITLE} />
+        <meta property="og:description" content={INTRO} />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
       <div className="cosy-col" style={st.col}>
+        <div style={st.top}>
         <header style={st.header}>
           <div style={st.topRow}>
-            <div style={st.wordmark}>humblespace</div>
+            <div style={st.brand}>
+              <div style={st.wordmark}>humblespace</div>
+              <div style={st.tagline}>life in books &amp; ideas</div>
+            </div>
             <nav aria-label="Main" style={st.nav}>
               <Link href="/library" style={st.navLink}>bookshelf</Link>
               <a href="https://t.me/humblespace" style={st.navLink}>telegram</a>
@@ -86,8 +94,7 @@ export default function Home({ initialPosts }) {
               {isAdmin && <button onClick={logout} style={st.navBtnLink}>log out</button>}
             </nav>
           </div>
-          <p style={st.intro}>Life in books &amp; ideas. A little corner for things worth reading, and everything in between.</p>
-          <div className="cosy-note" style={st.caveat}>pull up a chair, stay a while</div>
+          <p style={st.intro}>{INTRO}</p>
         </header>
 
         {featured && (
@@ -105,6 +112,7 @@ export default function Home({ initialPosts }) {
             </div>
           </Link>
         )}
+        </div>
 
         <section style={st.archive}>
           {ordered.length === 0 && (
@@ -197,14 +205,20 @@ export async function getServerSideProps() {
 
 const st = {
   col: { padding: '72px 0 80px', display: 'flex', flexDirection: 'column', gap: '64px' },
-  header: { display: 'flex', flexDirection: 'column', gap: '14px' },
-  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '16px', flexWrap: 'wrap' },
-  wordmark: { fontSize: '30px', fontWeight: 500, letterSpacing: '-0.01em' },
+  // Header + newest post sit closer together (36px) than the page's other sections (64px).
+  top: { display: 'flex', flexDirection: 'column', gap: '36px' },
+  header: { display: 'flex', flexDirection: 'column', gap: '20px' },
+  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' },
+  brand: { display: 'flex', flexDirection: 'column' },
+  wordmark: { fontSize: '30px', fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.1 },
+  tagline: {
+    fontFamily: "'Caveat', cursive", fontWeight: 500, fontSize: '22px', lineHeight: 1.1,
+    color: 'var(--link)', transform: 'rotate(-2deg)', marginLeft: '40px', alignSelf: 'flex-start',
+  },
   nav: { display: 'flex', gap: '20px', fontSize: '17px', fontStyle: 'italic', alignItems: 'baseline', flexWrap: 'wrap' },
   navLink: { color: 'var(--ink-muted)', padding: '10px 0' },
   navBtnLink: { color: 'var(--ink-muted)', padding: '10px 0', background: 'none', border: 0, cursor: 'pointer', font: 'inherit', fontStyle: 'italic' },
   intro: { fontSize: '19px', lineHeight: 1.55, color: 'var(--ink-soft)' },
-  caveat: { fontSize: '24px', alignSelf: 'flex-start' },
 
   featured: { display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap', color: 'var(--ink)' },
   featuredImg: { flex: '0 0 132px', width: '132px', height: '132px', borderRadius: '10px', objectFit: 'cover', background: 'var(--placeholder)' },

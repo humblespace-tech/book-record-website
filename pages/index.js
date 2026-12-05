@@ -177,8 +177,8 @@ export default function Home({ initialPosts }) {
             <span style={st.quoteAttr}>— George R.R. Martin</span>
           </p>
           <p style={st.footerNote}>
-            If you&rsquo;d like to know when something new is up,{' '}
-            <a href="https://t.me/humblespace" style={st.footerLink}>I post it on telegram</a>. No pressure.
+            If you&rsquo;d like to catch things as I find them, join me on{' '}
+            <a href="https://t.me/humblespace" style={st.footerLink}>telegram</a>.
           </p>
         </footer>
       </div>
